@@ -1,0 +1,19 @@
+# Example: the concurrency pool limits of the Dagster instance, see the
+# base. Pools are declared in the code locations' assets (pool="...").
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: dagster # CHANGE: the namespace of the Dagster Helm release
+
+resources:
+  - ../../base
+
+images:
+  - name: dagster-instance-cli
+    newName: docker.io/dagster/dagster-celery-k8s
+    newTag: "1.13.24" # CHANGE: the version of the Helm release
+
+configMapGenerator:
+  - name: dagster-pool-limits
+    files:
+      - pool-limits.txt

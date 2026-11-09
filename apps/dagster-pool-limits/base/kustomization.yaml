@@ -1,0 +1,24 @@
+# Concurrency pool limits of a Dagster instance installed with the official
+# Helm chart: a Job runs `dagster instance concurrency set <pool> <limit>`
+# for every line of the ConfigMap "dagster-pool-limits", as Argo CD
+# PostSync hook, i.e. after every sync (a change of the list makes the
+# Application out of sync). Pools missing from the list keep their limit.
+# Overlays must provide:
+#   - namespace: the Dagster namespace
+#   - the image (name "dagster-instance-cli" -> an image with dagster and
+#     dagster-postgres, e.g. the chart's daemon image of the same version)
+#   - ConfigMap "dagster-pool-limits" with the file pool-limits.txt: one
+#     "<pool> <limit>" per line, "#" starts a comment
+# The Job reads the instance config from the release's ConfigMap
+# "dagster-instance" and the Postgres password from its Secret
+# "dagster-postgresql-secret" (names for the Helm release "dagster";
+# patch them for another release name).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - pool-limits-job.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: dagster-pool-limits

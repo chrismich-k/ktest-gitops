@@ -1,0 +1,45 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dagster-pool-limits
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    # the previous Job stays until the next sync, for its logs
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: set-pool-limits
+          image: dagster-instance-cli
+          command: ["/bin/bash", "-c"]
+          args:
+            - |
+              set -euo pipefail
+              while read -r pool limit _ || [ -n "${pool:-}" ]; do
+                case "$pool" in "" | "#"*) continue ;; esac
+                dagster instance concurrency set "$pool" "$limit"
+              done < /pool-limits/pool-limits.txt
+          env:
+            - name: DAGSTER_HOME
+              value: /opt/dagster/dagster_home
+            - name: DAGSTER_PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: dagster-postgresql-secret
+                  key: postgresql-password
+          volumeMounts:
+            - name: dagster-instance
+              mountPath: /opt/dagster/dagster_home/dagster.yaml
+              subPath: dagster.yaml
+            - name: pool-limits
+              mountPath: /pool-limits
+      volumes:
+        - name: dagster-instance
+          configMap:
+            name: dagster-instance
+        - name: pool-limits
+          configMap:
+            name: dagster-pool-limits

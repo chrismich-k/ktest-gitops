@@ -1,0 +1,4 @@
+# <pool> <limit>
+smard_iceberg_writes 1
+tradinghub_eu_api_requests 1
+dataware_dbt 1

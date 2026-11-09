@@ -18,6 +18,9 @@ apps/
     overlays/demo-*/   smard, tradinghub_eu, dataware
   dagster-workspace/
     overlays/demo/     workspace.yaml: one entry per code location
+  dagster-pool-limits/
+    base/              Job setting the concurrency pool limits (Argo CD hook)
+    overlays/demo/     pool-limits.txt: one "<pool> <limit>" per line
 argocd/
   *.yaml.example       Argo CD Applications for the demo overlays
 ```
@@ -84,6 +87,14 @@ kubectl -n dagster create secret generic smard-code-location-env \
 
 The workspace (`apps/dagster-workspace`) is declared as a whole, with an
 entry per code location; it gets its own Application.
+
+The concurrency pool limits (`apps/dagster-pool-limits`) are stored in the
+Dagster instance's database, not in its config; Dagster only offers a
+default limit for all pools in `dagster.yaml`. The base sets them with
+`dagster instance concurrency set` from a Job that Argo CD runs as PostSync
+hook, so the list in `pool-limits.txt` is applied after every sync. Pools
+missing from the list keep their limit; removing a pool there does not
+remove its limit.
 
 ## Use the bases from a separate repository
 
