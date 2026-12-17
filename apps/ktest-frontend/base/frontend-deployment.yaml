@@ -14,16 +14,50 @@ spec:
       labels:
         app: frontend
     spec:
+      securityContext:
+        # the image (nginx-unprivileged) runs as user nginx; numeric so
+        # runAsNonRoot can verify it
+        runAsUser: 101
+        runAsGroup: 101
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: frontend
           # placeholder, set by the overlay (images:)
           image: ktest-frontend
           ports:
             - name: http
-              containerPort: 80
+              containerPort: 8080
+          # a pod is only Ready once nginx answers, so a rollout whose new
+          # pods fail keeps the old ones serving
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 30
           resources:
             requests:
               cpu: 10m
               memory: 32Mi
             limits:
               memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            # nginx's pid and temp files (client_body_temp etc.)
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
