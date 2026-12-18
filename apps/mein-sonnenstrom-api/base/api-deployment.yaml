@@ -21,6 +21,31 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        # brings the database to the schema of this image
+        - name: migrate
+          image: mein-sonnenstrom-api
+          command: ["python", "-m", "mein_sonnenstrom.api.migrate"]
+          envFrom:
+            - configMapRef:
+                name: mein-sonnenstrom-api-config
+          env:
+            - name: MEIN_SONNENSTROM_API_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mein-sonnenstrom-db-app
+                  key: uri
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
       containers:
         - name: api
           # placeholder, set by the overlay (images:)
@@ -31,6 +56,12 @@ spec:
           envFrom:
             - configMapRef:
                 name: mein-sonnenstrom-api-config
+          env:
+            - name: MEIN_SONNENSTROM_API_DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mein-sonnenstrom-db-app
+                  key: uri
           readinessProbe:
             httpGet:
               path: /api/health

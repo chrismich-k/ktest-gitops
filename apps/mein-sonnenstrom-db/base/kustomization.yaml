@@ -1,0 +1,22 @@
+# Postgres of meinSonnenstrom (CloudNativePG) with continuous backup to S3
+# object storage. CloudNativePG creates the Secret "mein-sonnenstrom-db-app";
+# the API reads its connection URL from key "uri".
+# The cluster needs the CloudNativePG operator and its Barman Cloud plugin.
+# Overlays must provide:
+#   - namespace
+#   - the ObjectStore's destinationPath (s3://<bucket>/<path>) and
+#     endpointURL (placeholders s3://CHANGE, https://s3.invalid)
+#   - Secret "mein-sonnenstrom-db-backup": ACCESS_KEY_ID, SECRET_ACCESS_KEY
+# and may set storage class, node selector and size of the Cluster.
+#
+# Restore: create a new Cluster under another name with bootstrap.recovery
+# from this ObjectStore (serverName: mein-sonnenstrom-db). It must not
+# archive to the same server name: CloudNativePG refuses a path with
+# existing backups.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - cluster.yaml
+  - backup.yaml
+  - networkpolicy.yaml

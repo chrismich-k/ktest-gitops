@@ -2,7 +2,10 @@
 # Overlays must provide:
 #   - namespace and the image (name "mein-sonnenstrom-api" -> registry/tag)
 #   - ConfigMap "mein-sonnenstrom-api-config":
-#     MEIN_SONNENSTROM_API_OIDC_ISSUER, MEIN_SONNENSTROM_API_OIDC_AUDIENCE
+#     MEIN_SONNENSTROM_API_OIDC_ISSUER, MEIN_SONNENSTROM_API_OIDC_AUDIENCE,
+#     MEIN_SONNENSTROM_API_ORIGIN (https://<host>, for the CSRF check)
+#   - Secret "mein-sonnenstrom-db-app" with key "uri": created by
+#     CloudNativePG for apps/mein-sonnenstrom-db in the same namespace
 #   - host and TLS host of both Ingresses (placeholder mein-sonnenstrom.invalid)
 #   - on Ingress "mein-sonnenstrom-api-me-ingress" the forwardAuth
 #     middleware of the app's oauth2-proxy (apps/oauth2-proxy-app), e.g.
