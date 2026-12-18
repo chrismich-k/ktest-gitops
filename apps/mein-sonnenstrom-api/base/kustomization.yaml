@@ -1,0 +1,19 @@
+# meinSonnenstrom API (FastAPI, ktest-app/mein-sonnenstrom-api).
+# Overlays must provide:
+#   - namespace and the image (name "mein-sonnenstrom-api" -> registry/tag)
+#   - ConfigMap "mein-sonnenstrom-api-config":
+#     MEIN_SONNENSTROM_API_OIDC_ISSUER, MEIN_SONNENSTROM_API_OIDC_AUDIENCE
+#   - host and TLS host of both Ingresses (placeholder mein-sonnenstrom.invalid)
+#   - on Ingress "mein-sonnenstrom-api-me-ingress" the forwardAuth
+#     middleware of the app's oauth2-proxy (apps/oauth2-proxy-app), e.g.
+#     traefik.ingress.kubernetes.io/router.middlewares:
+#       <namespace>-oauth2-proxy-auth@kubernetescrd
+#     Without it /api/me only answers 401: the API validates the access
+#     token itself and only the middleware passes one on.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - api-deployment.yaml
+  - api-service.yaml
+  - api-ingress.yaml

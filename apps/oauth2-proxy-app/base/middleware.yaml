@@ -1,0 +1,25 @@
+# Referenced from an Ingress as
+#   traefik.ingress.kubernetes.io/router.middlewares:
+#     <namespace>-oauth2-proxy-auth@kubernetescrd
+# No redirect to the login page on 401: the SPA's fetch calls get a plain
+# 401 and send the browser to /oauth2/start themselves.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: oauth2-proxy-auth
+spec:
+  forwardAuth:
+    # placeholder: Traefik resolves it from its own namespace, so the
+    # overlay sets the full name with the app's namespace
+    address: http://oauth2-proxy.invalid:4180/oauth2/auth
+    # replaces any header of that name the client sent
+    authResponseHeaders:
+      - X-Auth-Request-Access-Token
+    # oauth2-proxy refreshes the tokens during /oauth2/auth (cookie
+    # refresh); its new session cookie must reach the browser. Names as
+    # OAUTH2_PROXY_COOKIE_NAME, plus the parts of a cookie split at 4 KB.
+    addAuthCookiesToResponse:
+      - _oauth2_app
+      - _oauth2_app_0
+      - _oauth2_app_1
+      - _oauth2_app_2

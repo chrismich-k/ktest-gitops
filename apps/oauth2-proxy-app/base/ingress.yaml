@@ -1,0 +1,25 @@
+# /oauth2 on the app's host (start, callback, sign_out). The TLS
+# certificate is requested via the app's frontend Ingress; this one only
+# references the secret, which the overlay names.
+# The host is a placeholder (.invalid never resolves, RFC 2606): every
+# overlay must patch it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: oauth2-proxy
+spec:
+  tls:
+    - hosts:
+        - oauth2-proxy.invalid
+      secretName: oauth2-proxy-tls-cert
+  rules:
+    - host: oauth2-proxy.invalid
+      http:
+        paths:
+          - path: /oauth2
+            pathType: Prefix
+            backend:
+              service:
+                name: oauth2-proxy
+                port:
+                  name: http

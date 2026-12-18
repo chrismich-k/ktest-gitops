@@ -1,0 +1,50 @@
+# Two Ingresses on the frontend's host (same origin for the browser, no
+# CORS); the longest path prefix wins:
+# - /api: public endpoints, no login
+# - /api/me: only through the forwardAuth middleware of the app's
+#   oauth2-proxy, which the overlay adds (namespace-specific name)
+# The TLS certificate is requested via the frontend's Ingress
+# (cert-manager annotation there); these only reference its secret.
+# The host is a placeholder (.invalid never resolves, RFC 2606): every
+# overlay must patch it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mein-sonnenstrom-api-ingress
+spec:
+  tls:
+    - hosts:
+        - mein-sonnenstrom.invalid
+      secretName: mein-sonnenstrom-tls-cert
+  rules:
+    - host: mein-sonnenstrom.invalid
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: mein-sonnenstrom-api
+                port:
+                  name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mein-sonnenstrom-api-me-ingress
+spec:
+  tls:
+    - hosts:
+        - mein-sonnenstrom.invalid
+      secretName: mein-sonnenstrom-tls-cert
+  rules:
+    - host: mein-sonnenstrom.invalid
+      http:
+        paths:
+          - path: /api/me
+            pathType: Prefix
+            backend:
+              service:
+                name: mein-sonnenstrom-api
+                port:
+                  name: http

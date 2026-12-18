@@ -21,6 +21,13 @@ apps/
   dagster-pool-limits/
     base/              Job setting the concurrency pool limits (Argo CD hook)
     overlays/demo/     pool-limits.txt: one "<pool> <limit>" per line
+  mein-sonnenstrom-api/
+    base/              Deployment, Service, Ingresses (/api, /api/me with login)
+  oauth2-proxy-app/
+    base/              end-user login of one app: oauth2-proxy (/oauth2),
+                       forwardAuth Middleware
+  keycloak-config-cli/
+    base/              Job applying a Keycloak realm from files (Argo CD hook)
 argocd/
   *.yaml.example       Argo CD Applications for the demo overlays
 ```
@@ -95,6 +102,23 @@ default limit for all pools in `dagster.yaml`. The base sets them with
 hook, so the list in `pool-limits.txt` is applied after every sync. Pools
 missing from the list keep their limit; removing a pool there does not
 remove its limit.
+
+## Apps with a user login
+
+An app whose users log in (e.g. meinSonnenstrom: frontend from the
+`ktest-frontend` base, API from `mein-sonnenstrom-api`) gets in its own
+namespace:
+
+- its own Keycloak realm, applied by `keycloak-config-cli` after every
+  sync (realm files in the overlay, secrets via `$(env:NAME)` from a
+  Secret); it needs a client in the master realm allowed to create realms
+- its own `oauth2-proxy-app` under `/oauth2` on the app's host, with a
+  host-only session cookie that holds the tokens (none reaches the
+  browser's JavaScript)
+- its forwardAuth Middleware on the Ingress of the routes that need a
+  login (`/api/me`); the API validates the passed access token itself
+
+The headers of each base list what an overlay must set.
 
 ## Use the bases from a separate repository
 

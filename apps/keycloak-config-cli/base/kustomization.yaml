@@ -1,0 +1,37 @@
+# Keycloak realm as code: a Job runs keycloak-config-cli with the realm
+# files of the ConfigMap "keycloak-realm", as Argo CD PostSync hook, i.e.
+# after every sync (a change of the realm files makes the Application out
+# of sync). keycloak-config-cli creates or updates the realm idempotently,
+# unlike the operator's KeycloakRealmImport, which only imports once.
+# Overlays must provide:
+#   - namespace
+#   - ConfigMap "keycloak-realm": one or more realm files (JSON or YAML).
+#     $(env:NAME) in them is replaced with the Job's environment variable
+#     NAME, so secrets (client secret, SMTP password) stay in the Secret.
+#   - ConfigMap "keycloak-config-cli" (behavior: merge) with KEYCLOAK_URL
+#   - Secret "keycloak-config-cli": KEYCLOAK_CLIENTID and
+#     KEYCLOAK_CLIENTSECRET of a confidential client in the master realm
+#     with a service account allowed to create realms (create-realm; the
+#     creator of a realm administers it), plus every variable the realm
+#     files use
+# The image tag must match the Keycloak version (<cli>-<keycloak>).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - job.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: keycloak-config-cli
+
+configMapGenerator:
+  - name: keycloak-config-cli
+    literals:
+      - KEYCLOAK_LOGINREALM=master
+      - KEYCLOAK_GRANTTYPE=client_credentials
+      # wait for Keycloak, e.g. right after a cluster restart
+      - KEYCLOAK_AVAILABILITYCHECK_ENABLED=true
+      - KEYCLOAK_AVAILABILITYCHECK_TIMEOUT=120s
+      - IMPORT_FILES_LOCATIONS=/config/*
+      - IMPORT_VARSUBSTITUTION_ENABLED=true

@@ -1,0 +1,64 @@
+# oauth2-proxy for the end-user login of one app (OpenID Connect, e.g. a
+# Keycloak realm per app), on the app's own host under /oauth2. Tokens stay
+# in its encrypted, httpOnly session cookie, which is host-only (no cookie
+# domain): other hosts never see it. Two uses:
+#   - the SPA links to /oauth2/start?rd=<path> and /oauth2/sign_out
+#   - Traefik Middleware "oauth2-proxy-auth" (forwardAuth) guards the
+#     routes that need a login: 401 without a session, otherwise the user's
+#     access token in X-Auth-Request-Access-Token for the backend
+# Overlays must provide:
+#   - namespace
+#   - ConfigMap "oauth2-proxy-config" (behavior: merge) with
+#     OAUTH2_PROXY_OIDC_ISSUER_URL, OAUTH2_PROXY_CLIENT_ID,
+#     OAUTH2_PROXY_REDIRECT_URL (https://<host>/oauth2/callback) and
+#     OAUTH2_PROXY_BACKEND_LOGOUT_URL (the provider's end-session URL with
+#     id_token_hint={id_token}, ends the provider session on sign_out)
+#   - Secret "oauth2-proxy": OAUTH2_PROXY_CLIENT_SECRET and
+#     OAUTH2_PROXY_COOKIE_SECRET (32 random bytes, base64url)
+#   - the Middleware's forwardAuth address with the namespace:
+#     http://oauth2-proxy.<namespace>.svc.cluster.local:4180/oauth2/auth
+#   - host and TLS host of the Ingress (placeholder oauth2-proxy.invalid)
+# and may set the ingress class (Traefik with an ingressClass filter on its
+# CRD provider also needs the annotation kubernetes.io/ingress.class on the
+# Middleware).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - middleware.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: oauth2-proxy
+    includeSelectors: true
+
+configMapGenerator:
+  - name: oauth2-proxy-config
+    literals:
+      - OAUTH2_PROXY_HTTP_ADDRESS=0.0.0.0:4180
+      - OAUTH2_PROXY_PROVIDER=keycloak-oidc
+      - OAUTH2_PROXY_SCOPE=openid email profile
+      - OAUTH2_PROXY_CODE_CHALLENGE_METHOD=S256
+      # every registered user of the realm may log in
+      - OAUTH2_PROXY_EMAIL_DOMAINS=*
+      # straight to the provider's login page, no "Sign in with" page
+      - OAUTH2_PROXY_SKIP_PROVIDER_BUTTON=true
+      # forwardAuth only: no upstream to proxy to
+      - OAUTH2_PROXY_UPSTREAMS=static://202
+      - OAUTH2_PROXY_REVERSE_PROXY=true
+      # /oauth2/auth returns the access token as X-Auth-Request-Access-Token
+      - OAUTH2_PROXY_SET_XAUTHREQUEST=true
+      - OAUTH2_PROXY_PASS_ACCESS_TOKEN=true
+      # host-only cookie (no OAUTH2_PROXY_COOKIE_DOMAINS); the name is also
+      # in the Middleware (addAuthCookiesToResponse)
+      - OAUTH2_PROXY_COOKIE_NAME=_oauth2_app
+      - OAUTH2_PROXY_COOKIE_SECURE=true
+      - OAUTH2_PROXY_COOKIE_SAMESITE=lax
+      - OAUTH2_PROXY_COOKIE_EXPIRE=168h
+      # refresh the tokens with the refresh token before the access token
+      # expires (keep it below the provider's access token lifespan)
+      - OAUTH2_PROXY_COOKIE_REFRESH=5m
+      - OAUTH2_PROXY_SILENCE_PING_LOGGING=true
