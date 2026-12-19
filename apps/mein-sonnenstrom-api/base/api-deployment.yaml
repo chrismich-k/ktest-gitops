@@ -62,6 +62,16 @@ spec:
                 secretKeyRef:
                   name: mein-sonnenstrom-db-app
                   key: uri
+            - name: MEIN_SONNENSTROM_API_MASTR_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mein-sonnenstrom-mastr
+                  key: MASTR_KEY
+            - name: MEIN_SONNENSTROM_API_MASTR_ACTOR
+              valueFrom:
+                secretKeyRef:
+                  name: mein-sonnenstrom-mastr
+                  key: MASTR_ACTOR
           readinessProbe:
             httpGet:
               path: /api/health
