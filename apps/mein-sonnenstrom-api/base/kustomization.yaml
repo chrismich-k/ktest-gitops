@@ -1,4 +1,6 @@
 # meinSonnenstrom API (FastAPI, ktest-app/mein-sonnenstrom-api).
+# The same image loads the weather (weather-cronjob.yaml); its pods need to
+# reach the internet and the database.
 # Overlays must provide:
 #   - namespace and the image (name "mein-sonnenstrom-api" -> registry/tag)
 #   - ConfigMap "mein-sonnenstrom-api-config":
@@ -23,3 +25,4 @@ resources:
   - api-deployment.yaml
   - api-service.yaml
   - api-ingress.yaml
+  - weather-cronjob.yaml

@@ -1,7 +1,7 @@
-# Only the API reaches Postgres. Also allowed: the pods of the database
-# itself (bootstrap and replication) and, for status and metrics, the
-# operator and Prometheus. The names of their namespaces are the defaults of
-# the Helm charts; patch them if yours differ.
+# Only the API and its weather job reach Postgres. Also allowed: the pods of
+# the database itself (bootstrap and replication) and, for status and
+# metrics, the operator and Prometheus. The names of their namespaces are the
+# defaults of the Helm charts; patch them if yours differ.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -16,6 +16,9 @@ spec:
         - podSelector:
             matchLabels:
               app: mein-sonnenstrom-api
+        - podSelector:
+            matchLabels:
+              app: mein-sonnenstrom-weather
       ports:
         - port: 5432
     - from:

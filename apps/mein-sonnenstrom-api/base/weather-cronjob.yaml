@@ -1,0 +1,63 @@
+# Loads the weather at the locations of the PV systems from Open-Meteo
+# (ktest-app/mein-sonnenstrom-api, update_weather.py).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mein-sonnenstrom-weather
+  labels:
+    app: mein-sonnenstrom-weather
+spec:
+  # DWD's ICON-D2 runs every three hours; not on the hour, when everybody
+  # else asks Open-Meteo
+  schedule: "37 */3 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    metadata:
+      labels:
+        app: mein-sonnenstrom-weather
+    spec:
+      backoffLimit: 2
+      # a long history takes a while because of Open-Meteo's limits
+      activeDeadlineSeconds: 7200
+      # a failed job would keep its alert firing
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            # lets it through the NetworkPolicy of apps/mein-sonnenstrom-db
+            app: mein-sonnenstrom-weather
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: update-weather
+              image: mein-sonnenstrom-api
+              command:
+                ["python", "-m", "mein_sonnenstrom.api.update_weather"]
+              env:
+                - name: MEIN_SONNENSTROM_API_DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: mein-sonnenstrom-db-app
+                      key: uri
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 512Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
