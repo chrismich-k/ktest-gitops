@@ -62,3 +62,7 @@ configMapGenerator:
       # expires (keep it below the provider's access token lifespan)
       - OAUTH2_PROXY_COOKIE_REFRESH=5m
       - OAUTH2_PROXY_SILENCE_PING_LOGGING=true
+      # no request or login log lines: they carry the client's IP address
+      # (and e-mail), and nothing needs them; errors are still logged
+      - OAUTH2_PROXY_REQUEST_LOGGING=false
+      - OAUTH2_PROXY_AUTH_LOGGING=false
