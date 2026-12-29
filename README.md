@@ -23,6 +23,8 @@ apps/
     overlays/demo/     pool-limits.txt: one "<pool> <limit>" per line
   mein-sonnenstrom-api/
     base/              Deployment, Service, Ingresses (/api, /api/me with login)
+  mein-sonnenstrom-anker/
+    base/              CronJob sending the energy of an Anker Solarbank
   mein-sonnenstrom-db/
     base/              its Postgres (CloudNativePG) with backup to S3
   oauth2-proxy-app/

@@ -1,0 +1,15 @@
+# Hourly job sending the energy of an Anker Solarbank to meinSonnenstrom
+# (https://github.com/chrismich-k/solarbank-connector). Its pods need to
+# reach the internet and the API. It continues from the last readings there.
+# Overlays must provide:
+#   - namespace (that of apps/mein-sonnenstrom-api) and the image (name
+#     "solarbank-connector" -> registry/tag)
+#   - Secret "mein-sonnenstrom-anker": ANKER_USER, ANKER_PASSWORD,
+#     ANKER_COUNTRY, APP_KEY (device key of the PV system)
+# A PV system without readings of these meters also needs START_DATE, see
+# the connector's README.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - cronjob.yaml

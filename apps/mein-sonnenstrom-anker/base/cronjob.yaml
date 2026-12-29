@@ -1,0 +1,82 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mein-sonnenstrom-anker
+  labels:
+    app: mein-sonnenstrom-anker
+spec:
+  # Anker has a value every 20 minutes; the newest one is left out
+  schedule: "23 * * * *"
+  timeZone: Etc/UTC
+  # two at once would send different readings of the same time
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1200
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    metadata:
+      labels:
+        app: mein-sonnenstrom-anker
+    spec:
+      # the next run catches up
+      backoffLimit: 0
+      activeDeadlineSeconds: 3000
+      # a failed job would keep its alert firing
+      ttlSecondsAfterFinished: 10800
+      template:
+        metadata:
+          labels:
+            app: mein-sonnenstrom-anker
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sync
+              image: solarbank-connector
+              env:
+                - name: APP_URL
+                  value: http://mein-sonnenstrom-api:8000
+                - name: ANKER_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: mein-sonnenstrom-anker
+                      key: ANKER_USER
+                - name: ANKER_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mein-sonnenstrom-anker
+                      key: ANKER_PASSWORD
+                - name: ANKER_COUNTRY
+                  valueFrom:
+                    secretKeyRef:
+                      name: mein-sonnenstrom-anker
+                      key: ANKER_COUNTRY
+                - name: APP_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: mein-sonnenstrom-anker
+                      key: APP_KEY
+              volumeMounts:
+                # its login at Anker
+                - name: cache
+                  mountPath: /cache
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: cache
+              emptyDir: {}
