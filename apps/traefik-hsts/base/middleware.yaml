@@ -1,0 +1,17 @@
+# Referenced from an Ingress in the same namespace as
+#   traefik.ingress.kubernetes.io/router.middlewares:
+#     <namespace>-hsts@kubernetescrd
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: hsts
+  annotations:
+    # before the Ingress: Traefik answers 404 on a route whose middleware
+    # does not exist
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  headers:
+    # Browsers use only HTTPS for this host for a year after each visit, and
+    # nobody can click away a certificate error. Only this host: no
+    # includeSubDomains and no preload.
+    stsSeconds: 31536000

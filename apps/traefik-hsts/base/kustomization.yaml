@@ -1,0 +1,15 @@
+# Traefik Middleware "hsts": sends Strict-Transport-Security. On the Ingress
+# of the frontend it is enough for the whole host, the browser remembers it.
+# The other security headers (Content-Security-Policy etc.) depend on the
+# app and come from its nginx.conf.
+# Use it only with a valid certificate, not with Let's Encrypt's staging CA.
+# Overlays must provide:
+#   - namespace
+#   - the annotation router.middlewares on the Ingress (see middleware.yaml)
+# Traefik with an ingressClass filter on its CRD provider also needs the
+# annotation kubernetes.io/ingress.class on the Middleware.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - middleware.yaml

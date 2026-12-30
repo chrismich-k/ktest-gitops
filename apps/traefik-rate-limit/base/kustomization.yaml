@@ -1,0 +1,16 @@
+# Traefik Middleware "rate-limit": limits the requests per client IP. Add it
+# to the overlay of the app whose Ingress uses it, once per namespace.
+# Traefik must see the real address of the client: behind a load balancer
+# with the PROXY protocol (entryPoints.<name>.proxyProtocol.trustedIPs),
+# otherwise all clients share one limit.
+# Overlays must provide:
+#   - namespace
+#   - the annotation router.middlewares on the Ingress (see middleware.yaml)
+# and may patch the limits. Traefik with an ingressClass filter on its CRD
+# provider also needs the annotation kubernetes.io/ingress.class on the
+# Middleware.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - middleware.yaml

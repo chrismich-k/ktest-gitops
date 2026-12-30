@@ -1,0 +1,25 @@
+# Referenced from an Ingress in the same namespace as
+#   traefik.ingress.kubernetes.io/router.middlewares:
+#     <namespace>-rate-limit@kubernetescrd
+# Put it before other middlewares (comma-separated, in this order), so that
+# rejected requests cost nothing, e.g. no call of a forwardAuth.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit
+  annotations:
+    # before the Ingress: Traefik answers 404 on a route whose middleware
+    # does not exist
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  rateLimit:
+    # per client: 10 requests per second in the long run, 50 at once (a page
+    # sends several). More are answered with 429 and Retry-After. Every
+    # Traefik replica counts on its own, and so does every Ingress.
+    average: 10
+    period: 1s
+    burst: 50
+    sourceCriterion:
+      ipStrategy:
+        # a client usually has a whole /64 of IPv6 addresses
+        ipv6Subnet: 64

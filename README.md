@@ -30,6 +30,10 @@ apps/
   oauth2-proxy-app/
     base/              end-user login of one app: oauth2-proxy (/oauth2),
                        forwardAuth Middleware
+  traefik-rate-limit/
+    base/              Middleware limiting the requests per client
+  traefik-hsts/
+    base/              Middleware sending Strict-Transport-Security
   keycloak-config-cli/
     base/              Job applying a Keycloak realm from files (Argo CD hook)
 argocd/
@@ -123,6 +127,14 @@ namespace:
   login (`/api/me`); the API validates the passed access token itself
 
 The headers of each base list what an overlay must set.
+
+## Rate limit and HSTS
+
+With Traefik as ingress controller an overlay can add the bases
+`traefik-rate-limit` (for an API) and `traefik-hsts` (for a frontend) to its
+`resources` and reference their Middlewares from its Ingress. Both are
+optional and not part of the other bases, which work with any ingress
+controller. The headers of the two bases list what an overlay must set.
 
 ## Use the bases from a separate repository
 
