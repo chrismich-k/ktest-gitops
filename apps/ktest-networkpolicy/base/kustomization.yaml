@@ -1,0 +1,18 @@
+# NetworkPolicies for a namespace with only ktest-frontend and ktest-api:
+# everything is denied except what these two and cert-manager's HTTP-01
+# solver need. The cluster's network plugin must enforce NetworkPolicies
+# (k3s does).
+# The defaults fit k3s with its bundled Traefik (namespace kube-system,
+# hostPort 443) and a Trino reached by a public name on port 443.
+# Overlays must provide:
+#   - namespace
+# and may patch
+#   - the namespace of the ingress controller that serves the app
+#     (/spec/ingress/0/from/0/namespaceSelector of frontend, api and
+#     acme-solver)
+#   - the egress of the API, e.g. for a Trino inside the cluster
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - networkpolicies.yaml

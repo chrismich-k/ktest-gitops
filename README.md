@@ -13,6 +13,8 @@ apps/
   ktest-api/
     base/              Deployment, Service, Ingress (/api)
     overlays/demo/     example environment
+  ktest-networkpolicy/
+    base/              denies all traffic frontend and API do not need
   dagster-code-location/
     base/              Deployment, Service of one code location (gRPC)
     overlays/demo-*/   smard, tradinghub_eu, dataware
@@ -135,6 +137,14 @@ With Traefik as ingress controller an overlay can add the bases
 `resources` and reference their Middlewares from its Ingress. Both are
 optional and not part of the other bases, which work with any ingress
 controller. The headers of the two bases list what an overlay must set.
+
+## Network policies
+
+`ktest-networkpolicy` denies all traffic in the namespace of frontend and API
+except what they need: requests from the ingress controller, the API's DNS
+and HTTPS to Trino, and cert-manager's HTTP-01 solver. It is optional and
+applies to every pod of the namespace, so do not use it where other apps run
+as well.
 
 ## Use the bases from a separate repository
 
